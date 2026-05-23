@@ -1,10 +1,14 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { UploadCloud } from 'lucide-react'
 
-export default function Dropzone({ theme }) {
+export default function Dropzone({ theme, onUploadComplete }) {
   const [isDragging, setIsDragging] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [error, setError] = useState(null)
   const fileInputRef = useRef(null)
+  const progressRef = useRef(null)
 
   const handleDragOver = (e) => {
     e.preventDefault()
@@ -16,12 +20,12 @@ export default function Dropzone({ theme }) {
     setIsDragging(false)
   }
 
-  const handleDrop = (e) => {
+  const handleDrop = async (e) => {
     e.preventDefault()
     setIsDragging(false)
     const file = e.dataTransfer.files[0]
     if (file) {
-      console.log('Dropped file:', file)
+      await uploadFile(file)
     }
   }
 
@@ -29,10 +33,46 @@ export default function Dropzone({ theme }) {
     fileInputRef.current?.click()
   }
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files[0]
     if (file) {
-      console.log('Selected file:', file)
+      await uploadFile(file)
+    }
+  }
+
+  useEffect(() => {
+    if (!isUploading) {
+      setProgress(0)
+      return
+    }
+    setProgress(0)
+    progressRef.current = setInterval(() => {
+      setProgress((prev) => {
+        if (prev >= 95) return prev
+        if (prev < 30) return prev + 2
+        if (prev < 80) return prev + 0.8
+        return prev + 0.3
+      })
+    }, 50)
+    return () => clearInterval(progressRef.current)
+  }, [isUploading])
+
+  const uploadFile = async (file) => {
+    setIsUploading(true)
+    setError(null)
+    try {
+      const { getPresignedUrl, uploadToS3 } = await import('../api')
+      const { presignedUrl, key } = await getPresignedUrl(file.name, file.type)
+      console.log('Got presigned URL for key:', key)
+      await uploadToS3(presignedUrl, file)
+      setProgress(100)
+      console.log('Upload completed')
+      onUploadComplete()
+    } catch (err) {
+      console.error('Upload error:', err)
+      setError(err.message)
+    } finally {
+      setTimeout(() => setIsUploading(false), 400)
     }
   }
 
@@ -56,27 +96,70 @@ export default function Dropzone({ theme }) {
         }}
       >
         <div className="flex flex-col items-center justify-center h-full gap-4">
-          <motion.div
-            animate={isDragging ? { scale: [1, 1.1, 1] } : { scale: 1 }}
-            transition={{ duration: 0.5, repeat: isDragging ? Infinity : 0 }}
-          >
-            <UploadCloud
-              size={40}
-              color={isDragging ? '#06b6d4' : 'var(--text-muted)'}
-            />
-          </motion.div>
-          <p
-            className="font-geist transition-colors duration-300"
-            style={{ color: isDragging ? '#06b6d4' : 'var(--text-muted)' }}
-          >
-            Drop an image to analyze
-          </p>
-          <p
-            className="font-geist text-sm transition-colors duration-300"
-            style={{ color: isDragging ? '#06b6d4' : 'var(--text-muted)' }}
-          >
-            Supports JPG, PNG, WEBP
-          </p>
+          {isUploading ? (
+            <>
+              <div className="relative" style={{ width: 80, height: 80 }}>
+                <svg width="80" height="80" viewBox="0 0 80 80">
+                  <circle
+                    cx="40"
+                    cy="40"
+                    r="34"
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="4"
+                  />
+                  <motion.circle
+                    cx="40"
+                    cy="40"
+                    r="34"
+                    fill="none"
+                    stroke="#06b6d4"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeDasharray={213.6}
+                    strokeDashoffset={213.6 - (213.6 * progress) / 100}
+                    initial={{ strokeDashoffset: 213.6 }}
+                    animate={{ strokeDashoffset: 213.6 - (213.6 * progress) / 100 }}
+                    transition={{ duration: 0.3, ease: 'easeOut' }}
+                    transform="rotate(-90 40 40)"
+                  />
+                </svg>
+                <div
+                  className="absolute inset-0 flex items-center justify-center font-geist font-semibold text-sm"
+                  style={{ color: '#06b6d4' }}
+                >
+                  {Math.round(progress)}%
+                </div>
+              </div>
+              <p className="font-geist font-medium" style={{ color: '#06b6d4' }}>
+                Uploading...
+              </p>
+            </>
+          ) : (
+            <>
+              <motion.div
+                animate={isDragging ? { scale: [1, 1.1, 1] } : { scale: 1 }}
+                transition={{ duration: 0.5, repeat: isDragging ? Infinity : 0 }}
+              >
+                <UploadCloud
+                  size={40}
+                  color={isDragging ? '#06b6d4' : 'var(--text-muted)'}
+                />
+              </motion.div>
+              <p
+                className="font-geist transition-colors duration-300"
+                style={{ color: isDragging ? '#06b6d4' : 'var(--text-muted)' }}
+              >
+                {error ? 'Error uploading image' : 'Drop an image to analyze'}
+              </p>
+              <p
+                className="font-geist text-sm transition-colors duration-300"
+                style={{ color: error ? '#ef4444' : (isDragging ? '#06b6b4' : 'var(--text-muted)') }}
+              >
+                {error ? error : 'Supports JPG, PNG, WEBP'}
+              </p>
+            </>
+          )}
         </div>
         <input
           ref={fileInputRef}

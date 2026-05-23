@@ -146,16 +146,20 @@ export default function Header({ toggleTheme, theme }) {
                   justifyContent: 'flex-end'
                 }}
               >
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full" style={{
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid rgba(255,255,255,0.12)'
-                }}>
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                  </span>
-                  <span className="text-sm font-geist" style={{ color: 'var(--text-muted)' }}>AWS Connected</span>
-                </div>
+                <span
+                  className="font-geist font-semibold text-[13px] tracking-wide"
+                  style={{
+                    backgroundImage: 'linear-gradient(90deg, #10b981, #7c3aed, #991b1b, #2563eb, #06b6d4, #10b981)',
+                    backgroundSize: '400% 100%',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text',
+                    animation: 'awsPulse 8s ease-in-out infinite, awsBreathe 3s ease-in-out infinite',
+                    opacity: 0.85,
+                  }}
+                >
+                  AWS Connected
+                </span>
               </div>
             </div>
           </div>

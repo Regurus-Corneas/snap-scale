@@ -1,14 +1,45 @@
 import Header from './components/Header'
 import Dropzone from './components/Dropzone'
 import ImageCard from './components/ImageCard'
+import EmptyState from './components/EmptyState'
+import { motion } from 'framer-motion'
 import { useState, useEffect } from 'react'
 
 function App() {
   const [theme, setTheme] = useState('dark')
+  const [images, setImages] = useState([])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
+
+  const loadImages = async () => {
+    try {
+      const { fetchImages } = await import('./api')
+      const data = await fetchImages()
+      console.log('Fetched images data:', data)
+      const imagesArray = Array.isArray(data) ? data : (data.images || [])
+      console.log('Setting images array:', imagesArray)
+      setImages(imagesArray)
+    } catch (error) {
+      console.error('Failed to load images:', error)
+    }
+  }
+
+  useEffect(() => {
+    loadImages()
+  }, [])
+
+  const handleUploadComplete = () => {
+    let pollCount = 0
+    const pollInterval = setInterval(() => {
+      loadImages()
+      pollCount++
+      if (pollCount >= 10) {
+        clearInterval(pollInterval)
+      }
+    }, 3000)
+  }
 
   const toggleTheme = () => {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark')
@@ -54,7 +85,7 @@ function App() {
               paddingLeft: '17px'
             }}
           >
-            <Dropzone theme={theme} />
+            <Dropzone theme={theme} onUploadComplete={handleUploadComplete} />
           </section>
           <section
             className="container mx-auto px-4 py-8"
@@ -77,38 +108,37 @@ function App() {
                     color: '#a78bfa'
                   }}
                 >
-                  3
+                  {images.length}
                 </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <ImageCard
-                imageUrl="https://picsum.photos/seed/cat/400/300"
-                filename="cat-photo.jpg"
-                filesize="2.4 MB"
-                uploadedAt="2 mins ago"
-                tags={["Animal","Cat","Cute","Nature"]}
-                status="done"
-                theme={theme}
-              />
-              <ImageCard
-                imageUrl="https://picsum.photos/seed/city/400/300"
-                filename="cityscape.png"
-                filesize="4.1 MB"
-                uploadedAt="5 mins ago"
-                tags={["City","Architecture","Urban"]}
-                status="done"
-                theme={theme}
-              />
-              <ImageCard
-                imageUrl="https://picsum.photos/seed/forest/400/300"
-                filename="forest.webp"
-                filesize="1.8 MB"
-                uploadedAt="just now"
-                tags={[]}
-                status="processing"
-                theme={theme}
-              />
-            </div>
+              {images.length === 0 ? (
+                <EmptyState />
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {images.map((image, index) => {
+                    const thumbnailUrl = `https://${import.meta.env.VITE_BUCKET_NAME}.s3.${import.meta.env.VITE_REGION}.amazonaws.com/${image.thumbnailKey}`
+                    console.log("Thumbnail URL:", thumbnailUrl)
+                    return (
+                      <motion.div
+                        key={image.imageId}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.4, delay: index * 0.1, ease: 'easeOut' }}
+                      >
+                        <ImageCard
+                          imageUrl={thumbnailUrl}
+                          filename={image.filename}
+                          filesize={image.filesize}
+                          uploadedAt={image.uploadedAt}
+                          tags={image.tags || []}
+                          status={image.status}
+                          theme={theme}
+                        />
+                      </motion.div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           </section>
         </div>

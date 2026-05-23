@@ -12,7 +12,7 @@ export default function ImageCard({ imageUrl, filename, filesize, uploadedAt, ta
   const prefersReducedMotion = useRef(false)
 
   const defaultBoxShadow = 'inset 0 22px 56px -36px rgba(255, 255, 255, .1), inset 0 4px 5px -4px rgba(255, 255, 255, .2), inset 0 -31px 34px -32px rgba(96, 68, 144, .06), inset 0 39px 50px -34px rgba(202, 172, 255, .06), inset 0 2px 9px rgba(154, 146, 210, .06), inset 0 1px 10px rgba(227, 222, 255, .04)'
-  const hoverBoxShadow = 'inset 0 19px 28px -18px rgba(255, 255, 255, .1), inset 0 4px 6px -3px rgba(255, 255, 255, .2), inset 0 -51px 44px -42px rgba(96, 68, 144, .06), inset 0 59px 60px -32px rgba(202, 172, 255, .06), inset 0 4px 16px rgba(154, 146, 210, .06), inset 0 2px 25px rgba(227, 222, 255, .05)'
+  const hoverBoxShadow = '0 24px 48px rgba(0,0,0,0.35), inset 0 19px 28px -18px rgba(255, 255, 255, .18), inset 0 4px 6px -3px rgba(255, 255, 255, .35), inset 0 -51px 44px -42px rgba(96, 68, 144, .12), inset 0 59px 60px -32px rgba(202, 172, 255, .12), inset 0 4px 16px rgba(154, 146, 210, .12), inset 0 2px 25px rgba(227, 222, 255, .1)'
 
   useEffect(() => {
     isTouchDevice.current = window.matchMedia('(hover: none)').matches
@@ -62,8 +62,8 @@ export default function ImageCard({ imageUrl, filename, filesize, uploadedAt, ta
     <motion.div
       ref={cardRef}
       initial={{ y: 20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
+      animate={status === 'processing' ? { y: 0, opacity: 1, scale: [1, 1.01, 1] } : { y: 0, opacity: 1 }}
+      transition={status === 'processing' ? { y: { duration: 0.4, ease: 'easeOut' }, opacity: { duration: 0.4, ease: 'easeOut' }, scale: { duration: 2, repeat: Infinity, ease: 'easeInOut' } } : { duration: 0.4, ease: 'easeOut' }}
       className="rounded-2xl overflow-hidden cursor-pointer relative"
       onMouseEnter={() => setIsHovered(true)}
       onMouseMove={handleMouseMove}
@@ -73,11 +73,11 @@ export default function ImageCard({ imageUrl, filename, filesize, uploadedAt, ta
         background: theme === 'dark' ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.55)',
         backdropFilter: 'blur(100px)',
         WebkitBackdropFilter: 'blur(100px)',
-        border: `1px solid ${isHovered ? 'rgba(124,58,237,0.4)' : (theme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)')}`,
-        borderTop: `1px solid ${isHovered ? 'rgba(124,58,237,0.4)' : (theme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)')}`,
+        border: `1px solid ${isHovered ? 'rgba(255, 72, 72, 0.95)' : (theme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)')}`,
+        borderTop: `1px solid ${isHovered ? 'rgb(255, 62, 62))' : (theme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)')}`,
         boxShadow: isHovered ? hoverBoxShadow : defaultBoxShadow,
         transition: parallaxTransform ? 'none' : 'all 0.3s',
-        transform: parallaxTransform
+        transform: parallaxTransform || (isHovered ? 'translateY(-8px) scale(1.02)' : '')
       }}
     >
       {ripples.map(ripple => (

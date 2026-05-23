@@ -1,0 +1,8 @@
+{
+  "Records": [{
+    "s3": {
+      "bucket": {"name": "snap-scale-dev-snapscaleimagesbucket-wsfscrft"},
+      "object": {"key": "originals/b37ad427-d7c7-48a9-9c18-3d30ba149f60.jpg", "size": 84844}
+    }
+  }]
+}
